@@ -1,7 +1,5 @@
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -31,15 +29,10 @@ model User {
   email         String    @unique
   password_hash String
   role          Role      @default(MEMBER)
-  is_active     Boolean   @default(true)
   created_at    DateTime  @default(now())
-  updated_at    DateTime  @updatedAt
-
-  projects      Project[] @relation("ProjectOwner")
+  projects      Project[]
   tasks         Task[]    @relation("AssignedTasks")
-  createdTasks  Task[]    @relation("TaskCreator")
 
-  @@index([role])
   @@map("users")
 }
 
@@ -49,9 +42,7 @@ model Project {
   description String?
   owner_id    Int
   created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-
-  owner       User     @relation("ProjectOwner", fields: [owner_id], references: [id], onDelete: Cascade)
+  owner       User     @relation(fields: [owner_id], references: [id], onDelete: Cascade)
   tasks       Task[]
 
   @@index([owner_id])
@@ -67,17 +58,12 @@ model Task {
   priority    Priority   @default(MEDIUM)
   due_date    DateTime?
   assigned_to Int?
-  created_by  Int
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
-
   project     Project    @relation(fields: [project_id], references: [id], onDelete: Cascade)
   assignee    User?      @relation("AssignedTasks", fields: [assigned_to], references: [id], onDelete: SetNull)
-  creator     User       @relation("TaskCreator", fields: [created_by], references: [id], onDelete: Restrict)
 
   @@index([project_id, status])
   @@index([due_date])
-  @@index([assigned_to])
-  @@index([created_by])
   @@map("tasks")
 }

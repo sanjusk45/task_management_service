@@ -1,7 +1,7 @@
 require("dotenv").config({ quiet: true });
 
 const bcrypt = require("bcryptjs");
-const { PrismaClient } = require("../src/generated/prisma/client");
+const { PrismaClient } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");
 
 const adapter = new PrismaPg({
@@ -28,7 +28,7 @@ async function seedAdmin() {
 
   const admin = await prisma.user.upsert({
     where: { email },
-    update: { role: "ADMIN" },
+    update: { role: "ADMIN", password_hash },
     create: { name, email, password_hash, role: "ADMIN" },
     select: { id: true, name: true, email: true, role: true },
   });
