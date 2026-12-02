@@ -1,0 +1,83 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  name          String
+  email         String    @unique
+  password_hash String
+  role          Role      @default(MEMBER)
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  projects      Project[] @relation("ProjectOwner")
+  tasks         Task[]    @relation("AssignedTasks")
+  createdTasks  Task[]    @relation("TaskCreator")
+
+  @@index([role])
+  @@map("users")
+}
+
+model Project {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  owner_id    Int
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  owner       User     @relation("ProjectOwner", fields: [owner_id], references: [id], onDelete: Cascade)
+  tasks       Task[]
+
+  @@index([owner_id])
+  @@map("projects")
+}
+
+model Task {
+  id          Int        @id @default(autoincrement())
+  project_id  Int
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  priority    Priority   @default(MEDIUM)
+  due_date    DateTime?
+  assigned_to Int?
+  created_by  Int
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+
+  project     Project    @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  assignee    User?      @relation("AssignedTasks", fields: [assigned_to], references: [id], onDelete: SetNull)
+  creator     User       @relation("TaskCreator", fields: [created_by], references: [id], onDelete: Restrict)
+
+  @@index([project_id, status])
+  @@index([due_date])
+  @@index([assigned_to])
+  @@index([created_by])
+  @@map("tasks")
+}

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit credentials)
+.env
+.env.*
+!.env.example
+
+# Prisma generated client (rebuilt by `npm install` / `prisma generate`)
+src/generated/
+
+# Test and build output
+coverage/
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# AI tool skill folders created by `prisma skills sync`
+.agents/
+.claude/
+.cursor/
+.devin/
