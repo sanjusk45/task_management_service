@@ -22,18 +22,24 @@ const update = create
   .partial()
   .refine((v) => Object.keys(v).length > 0, "At least one field is required");
 
-const list = z
-  .object({
-    ...pagination,
-    status: z.enum(STATUS).optional(),
-    priority: z.enum(PRIORITY).optional(),
-    due_from: z.coerce.date({ error: "Invalid date" }).optional(),
-    due_to: z.coerce.date({ error: "Invalid date" }).optional(),
-    search: z.string().trim().optional(),
-  })
-  .refine((q) => !q.due_from || !q.due_to || q.due_from <= q.due_to, {
-    message: "due_from must be before due_to",
-    path: ["due_from"],
-  });
+const listShape = {
+  ...pagination,
+  status: z.enum(STATUS).optional(),
+  priority: z.enum(PRIORITY).optional(),
+  due_from: z.coerce.date({ error: "Invalid date" }).optional(),
+  due_to: z.coerce.date({ error: "Invalid date" }).optional(),
+  search: z.string().trim().optional(),
+};
 
-module.exports = { projectParam, idParams, create, update, list };
+const dueRangeIsValid = [
+  (q) => !q.due_from || !q.due_to || q.due_from <= q.due_to,
+  { message: "due_from must be before due_to", path: ["due_from"] },
+];
+
+// Tasks of one project: GET /projects/:projectId/tasks
+const list = z.object(listShape).refine(...dueRangeIsValid);
+
+// Tasks across every project the user can see: GET /tasks (optionally narrowed to one project)
+const listAll = z.object({ ...listShape, project_id: id.optional() }).refine(...dueRangeIsValid);
+
+module.exports = { projectParam, idParams, create, update, list, listAll };

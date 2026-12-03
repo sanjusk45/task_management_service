@@ -12,7 +12,7 @@ module.exports = {
         skip,
         take,
         orderBy: { created_at: "desc" },
-        include: { _count: { select: { tasks: true } } },
+        include: { _count: { select: { tasks: true } }, owner: { select: { id: true, name: true } } },
       }),
       prisma.project.count({ where }),
     ]);

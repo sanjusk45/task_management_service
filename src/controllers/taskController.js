@@ -3,6 +3,8 @@ const taskService = require("../services/taskService");
 exports.list = async (req, res) =>
   res.json(await taskService.list(req.user, req.validated.params.projectId, req.validated.query));
 
+exports.listAll = async (req, res) => res.json(await taskService.listAll(req.user, req.validated.query));
+
 exports.create = async (req, res) =>
   res.status(201).json(await taskService.create(req.user, req.validated.params.projectId, req.validated.body));
 

@@ -16,9 +16,8 @@ async function getTaskInProject(user, projectId, taskId) {
   return task;
 }
 
-// Builds the Prisma `where` for list queries. Exported for unit testing.
-function buildTaskFilter(projectId, q = {}) {
-  const where = { project_id: projectId };
+// Adds the status / priority / due date / title filters to a Prisma `where`.
+function applyTaskQuery(where, q = {}) {
   if (q.status) where.status = q.status;
   if (q.priority) where.priority = q.priority;
   if (q.due_from || q.due_to) {
@@ -30,14 +29,40 @@ function buildTaskFilter(projectId, q = {}) {
   return where;
 }
 
+// Builds the Prisma `where` for one project's tasks. Exported for unit testing.
+const buildTaskFilter = (projectId, q = {}) => applyTaskQuery({ project_id: projectId }, q);
+
+// Builds the `where` for tasks across projects: admins see every project, members only their own.
+// Exported for unit testing.
+function buildAllTasksFilter(user, q = {}) {
+  const where = {};
+  const projectScope = projectService.accessibleWhere(user);
+  if (Object.keys(projectScope).length) where.project = projectScope;
+  if (q.project_id) where.project_id = q.project_id;
+  return applyTaskQuery(where, q);
+}
+
+const paged = ({ items, total }, { page, limit }) => ({
+  data: items,
+  meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+});
+
 async function list(user, projectId, query) {
   await projectService.getAccessibleProject(user, projectId);
   const { page, limit } = query;
-  const { items, total } = await tasks.list(buildTaskFilter(projectId, query), {
+  const result = await tasks.list(buildTaskFilter(projectId, query), { skip: (page - 1) * limit, take: limit });
+  return paged(result, query);
+}
+
+// Every task the user can see, newest first, each with its project's id and name.
+async function listAll(user, query) {
+  const { page, limit } = query;
+  const result = await tasks.list(buildAllTasksFilter(user, query), {
     skip: (page - 1) * limit,
     take: limit,
+    include: { project: { select: { id: true, name: true } } },
   });
-  return { data: items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  return paged(result, query);
 }
 
 async function create(user, projectId, data) {
@@ -67,4 +92,4 @@ async function remove(user, projectId, taskId) {
   await tasks.remove(taskId);
 }
 
-module.exports = { buildTaskFilter, list, create, get, update, remove };
+module.exports = { buildTaskFilter, buildAllTasksFilter, list, listAll, create, get, update, remove };

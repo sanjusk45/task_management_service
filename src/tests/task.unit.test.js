@@ -35,6 +35,29 @@ describe("buildTaskFilter", () => {
   });
 });
 
+describe("buildAllTasksFilter", () => {
+  test("a member is scoped to projects they own", () => {
+    expect(taskService.buildAllTasksFilter(me, { status: "DONE" })).toEqual({
+      project: { owner_id: 1 },
+      status: "DONE",
+    });
+  });
+
+  test("an admin is not scoped, and project_id narrows to one project", () => {
+    expect(taskService.buildAllTasksFilter({ id: 9, role: "ADMIN" }, { project_id: 4 })).toEqual({ project_id: 4 });
+  });
+
+  test("listAll returns pagination meta and asks for the project name", async () => {
+    tasks.list.mockResolvedValue({ items: [{ id: 1 }], total: 11 });
+    const res = await taskService.listAll(me, { page: 2, limit: 5 });
+    expect(res.meta).toEqual({ page: 2, limit: 5, total: 11, totalPages: 3 });
+    expect(tasks.list).toHaveBeenCalledWith(
+      { project: { owner_id: 1 } },
+      { skip: 5, take: 5, include: { project: { select: { id: true, name: true } } } }
+    );
+  });
+});
+
 describe("taskService access rules", () => {
   test("task of someone else's project is 404 and never queried", async () => {
     projects.findById.mockResolvedValue({ id: 5, owner_id: 99 });
