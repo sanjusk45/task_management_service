@@ -13,6 +13,13 @@ const errorHandler = (err, req, res, next) => {
   if (err.code === "P2002") {
     return res.status(409).json({ error: { message: "Resource already exists" } });
   }
+  if (err.code === "P2003") {
+    // A project's owner_id points to a user that no longer exists: the token is stale.
+    if (err.meta?.modelName === "Project") {
+      return res.status(401).json({ error: { message: "Account no longer exists. Please log in again" } });
+    }
+    return res.status(400).json({ error: { message: "Invalid reference to a related record" } });
+  }
   if (err.code === "P2025") {
     return res.status(404).json({ error: { message: "Resource not found" } });
   }
