@@ -10,6 +10,7 @@ The React frontend lives in a separate repository: `task_management_ui`.
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
+- [Run everything with Docker](#run-everything-with-docker)
 - [Environment variables](#environment-variables)
 - [Scripts](#scripts)
 - [Seed data and demo logins](#seed-data-and-demo-logins)
@@ -96,6 +97,66 @@ npm start             # without auto-restart
 ```
 
 Check it is up: `GET http://localhost:4000/api/health` returns `{ "status": "ok" }`.
+
+## Run everything with Docker
+
+`docker-compose.yml` starts **PostgreSQL, the API and the UI** together. You only need Docker
+(Docker Desktop on Windows / macOS), not Node or PostgreSQL.
+
+Clone both repositories **side by side**: the UI is built from `../task_management_ui`.
+
+```
+some-folder/
+  task_management_service/   ← run the commands here
+  task_management_ui/
+```
+
+```bash
+cd task_management_service
+docker compose up --build
+```
+
+The first build takes a few minutes. Then:
+
+| What | Address |
+| --- | --- |
+| App (UI) | http://localhost:8080 |
+| API | http://localhost:4000/api (the UI also reaches it at `/api`) |
+| PostgreSQL | `localhost:5433`, user `postgres`, password `postgres`, database `task_management` |
+
+Log in with `alice@example.com` / `Password123` (member) or `admin@example.com` / `Password123` (admin).
+
+**What happens on start:**
+1. `db` starts, and the API waits until it is ready.
+2. The API applies the migrations (`prisma migrate deploy`), runs the seed, then starts. The seed is safe to repeat.
+3. The UI starts once the API is healthy. nginx serves it, and forwards `/api` to the API container.
+
+| Service | Image | Notes |
+| --- | --- | --- |
+| `db` | `postgres:17-alpine` | Data kept in the `db-data` volume |
+| `api` | built from this repo's `Dockerfile` (Node 24) | Health check on `/api/health` |
+| `ui` | built from `../task_management_ui/Dockerfile` (Node 24 build → nginx) | Browser routing and `/api` forwarding in `docker/nginx.conf` |
+
+**Useful commands:**
+
+```bash
+docker compose up --build -d     # run in the background
+docker compose logs -f api       # follow the API's log
+docker compose down              # stop (the database is kept)
+docker compose down -v           # stop and delete the database
+```
+
+**Settings.** Every value in `docker-compose.yml` has a default, so it runs as-is. To change one, set it in the shell or in a `.env` file next to `docker-compose.yml`.
+Docker Compose reads this repo's `.env` automatically, so values there (such as `JWT_SECRET`, `JWT_EXPIRES_IN` or `ADMIN_*`) are used too.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `UI_PORT` / `API_PORT` / `DB_PORT` | `8080` / `4000` / `5433` | Ports on your machine. Change `API_PORT` if a local API already uses 4000. |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `postgres` / `postgres` / `task_management` | Database login and name |
+| `JWT_SECRET` | `docker-dev-secret-change-me` | **Set your own** for anything beyond local testing |
+| `JWT_EXPIRES_IN` | `30m` | Session length |
+| `SEED_ON_START` | `true` | `false` skips the seed |
+| `ADMIN_*`, `SEED_SAMPLE_DATA`, `SEED_USER_PASSWORD` | as in `.env.example` | Seed accounts |
 
 ## Environment variables
 
@@ -305,6 +366,8 @@ prisma/
   migrations/            SQL migrations
   seed.js                admin + sample data
   migrate-test-db.js     applies migrations to the test database
+Dockerfile               API image (migrate → seed → start)
+docker-compose.yml       PostgreSQL + API + UI
 docs/
   API.md                                        full API reference with examples
   Task-Management-API.postman_collection.json   Postman collection for every endpoint
@@ -353,4 +416,4 @@ services easy to unit-test with the repositories mocked.
 - Refresh tokens and logout that revokes the token.
 - Rate limiting on login and sign-up.
 - OpenAPI / Swagger documentation generated from the zod schemas.
-- Docker Compose for the API and PostgreSQL, and CI that runs the tests on every push.
+- CI that runs the tests and builds the Docker images on every push.

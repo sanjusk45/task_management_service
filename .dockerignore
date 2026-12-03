@@ -1,0 +1,23 @@
+# Keep the image small and free of secrets.
+node_modules
+src/generated
+coverage
+dist
+build
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+.vscode
+.idea
+.claude
+.agents
+.cursor
+.devin
+docs
+src/tests
+Dockerfile
+docker-compose.yml
+.dockerignore
